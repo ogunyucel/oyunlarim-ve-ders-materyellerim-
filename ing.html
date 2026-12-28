@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📖 Mushoku Tensei: Cümle & Kalıp Ustası</title>
+    <style>
+        * { 
+            box-sizing: border-box; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        }
+        
+        body { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 15px;
+            background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%); 
+        }
+        
+        .container { 
+            background: white; 
+            padding: 28px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            text-align: center; 
+            width: 100%; 
+            max-width: 560px; 
+            position: relative; 
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 { 
+            color: #2c3e50; 
+            margin-bottom: 8px; 
+            font-size: clamp(22px, 5vw, 30px); 
+        }
+        
+        .level-subtitle { 
+            color: #34495e; 
+            font-weight: 600; 
+            margin-bottom: 20px; 
+            font-size: clamp(13px, 3.8vw, 16px); 
+            line-height: 1.4;
+        }
+        
+        .btn-close {
+            position: absolute; 
+            top: 15px; 
+            right: 15px; 
+            width: 35px; 
+            height: 35px;
+            background-color: #ff4d4d; 
+            color: white; 
+            border: none; 
+            border-radius: 50%;
+            cursor: pointer; 
+            font-size: 20px; 
+            font-weight: bold; 
+            display: flex;
+            align-items: center; 
+            justify-content: center; 
+            transition: 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); 
+            padding: 0; 
+            z-index: 100; 
+        }
+        .btn-close:hover { background-color: #ff0000; transform: scale(1.1); }
+        
+        .level-grid { 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 10px; 
+            margin-top: 10px;
+        }
+        .btn-level { 
+            background-color: #3498db; 
+            color: white; 
+            padding: 14px 10px; 
+            font-size: 15px; 
+            border: none; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            transition: 0.3s; 
+            font-weight: bold;
+        }
+        .btn-level:hover { background-color: #2980b9; transform: translateY(-3px); box-shadow: 0 5px 10px rgba(0,0,0,0.15);}
+        
+        .btn-patterns {
+            grid-column: span 2;
+            background-color: #8e44ad;
+        }
+        .btn-patterns:hover { background-color: #732d91; }
+
+        .hidden { display: none !important; }
+
+        #score-board { 
+            margin-bottom: 15px; 
+            margin-top: 30px; 
+            background: #f8f9fa; 
+            padding: 14px; 
+            padding-right: 55px; 
+            border-radius: 15px; 
+            display: flex; 
+            flex-direction: column;
+            gap: 5px; 
+            position: relative; 
+            cursor: pointer; 
+            transition: background-color 0.2s ease;
+        }
+        #score-board:hover { background-color: #e9ecef; }
+        
+        .main-stats { font-size: 15px; font-weight: bold; color: #2c3e50; }
+        .sub-stats { font-size: 14px; font-weight: bold; display: flex; justify-content: center; gap: 8px; align-items: center;}
+        
+        .stat-correct { color: #27ae60; }
+        .stat-wrong { color: #e74c3c; }
+        .stat-divider { color: #bdc3c7; }
+
+        .btn-inspect {
+            position: absolute; 
+            top: 50%; 
+            right: 12px; 
+            transform: translateY(-50%);
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            font-size: 11px; 
+            font-weight: bold; 
+            color: #2c3e50; 
+        }
+        .btn-inspect span { font-size: 20px; margin-bottom: 2px; }
+
+        /* Cümle Alanı ve Tıklanabilir Kelimeler */
+        #word-container {
+            background: #f1f2f6;
+            padding: 26px 18px 20px 18px;
+            border-radius: 15px;
+            margin: 10px 0 15px 0;
+            border: 2px solid #ced4da;
+            position: relative;
+        }
+
+        .hint-banner {
+            font-size: 12px;
+            color: #576574;
+            margin: 0 0 12px 0;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .sentence-box {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.8;
+        }
+
+        .word-token {
+            position: relative;
+            display: inline-block;
+            font-size: 20px;
+            font-weight: 800;
+            color: #2c3e50;
+            padding: 2px 6px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+            border-bottom: 2px dotted #95a5a6;
+            user-select: none;
+        }
+
+        .word-token:hover, .word-token.active-word {
+            background-color: #3498db;
+            color: white;
+            border-bottom-color: transparent;
+        }
+
+        /* Kelime Üstü Çeviri Balonu (Tooltip) */
+        .word-tooltip {
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #2c3e50;
+            color: #ffffff;
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            z-index: 200;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            pointer-events: none;
+            animation: fadeInTooltip 0.18s ease-out;
+        }
+
+        .word-tooltip::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -6px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: #2c3e50 transparent transparent transparent;
+        }
+
+        @keyframes fadeInTooltip {
+            from { opacity: 0; transform: translate(-50%, 5px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        .btn-speak-sentence {
+            margin-top: 12px;
+            background: #e2e6ea;
+            border: none;
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #2c3e50;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-speak-sentence:hover {
+            background: #d1d8e0;
+            transform: scale(1.04);
+        }
+
+        /* Şıklar */
+        .options { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+            margin-top: 5px; 
+        }
+
+        .btn-option { 
+            background-color: #ffffff; 
+            color: #2c3e50; 
+            border: 2px solid #ced4da; 
+            padding: 14px 16px; 
+            font-size: 15px; 
+            font-weight: 700; 
+            border-radius: 12px;
+            cursor: pointer; 
+            transition: 0.25s; 
+            box-shadow: 0 3px 5px rgba(0,0,0,0.05);
+            text-align: left;
+            line-height: 1.4;
+        }
+        .btn-option:hover { background-color: #e2e6ea; transform: translateY(-2px); }
+        
+        .correct { background-color: #2ecc71 !important; color: white !important; border-color: #27ae60 !important; }
+        .wrong { background-color: #e74c3c !important; color: white !important; border-color: #c0392b !important; }
+
+        #message { min-height: 25px; font-weight: bold; margin-top: 12px; font-size: 16px; }
+
+        /* İnceleme Listesi */
+        .table-list {
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px;
+            margin-top: 15px; 
+            padding: 12px; 
+            background: #f8f9fa;
+            border-radius: 15px; 
+            border: 2px solid #ecf0f1;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .table-row { 
+            font-size: 13px; 
+            font-weight: 600; 
+            padding-bottom: 8px; 
+            border-bottom: 1px dashed #ddd; 
+            text-align: left; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .row-correct { color: #27ae60; font-weight: bold; white-space: nowrap; }
+        .row-wrong { color: #e74c3c; font-weight: bold; white-space: nowrap; }
+        .row-unanswered { color: #7f8c8d; white-space: nowrap; }
+
+        .btn-mistakes {
+            background-color: #e67e22; 
+            color: white; 
+            padding: 13px; 
+            font-size: 16px;
+            border: none; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            font-weight: bold;
+            width: 100%; 
+            margin-top: 15px; 
+            transition: 0.3s;
+        }
+        .btn-mistakes:hover { background-color: #d35400; transform: translateY(-2px); }
+
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(3px); 
+            display: flex; justify-content: center; align-items: center; 
+            z-index: 1000; 
+        }
+        .modal-overlay.hidden { display: none !important; }
+        .modal-box { 
+            background: white; padding: 25px 20px; border-radius: 20px; 
+            text-align: center; width: 90%; max-width: 380px; 
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4); 
+        }
+        .success-modal-box { background-color: #fcfcf0; padding: 35px 20px; }
+        .success-text { font-size: 22px; font-weight: 900; color: #000; margin: 0; }
+        .modal-buttons { display: flex; justify-content: space-between; gap: 15px; margin-top: 15px;}
+        .btn-modal-end, .btn-modal-continue { 
+            flex: 1; padding: 12px 10px; font-size: 15px; font-weight: 800; 
+            border-radius: 12px; cursor: pointer; background: transparent; 
+        }
+        .btn-modal-end { color: #e74c3c; border: 2px solid #e74c3c; }
+        .btn-modal-continue { color: #2ecc71; border: 2px solid #2ecc71; }
+    </style>
+</head>
+<body onclick="clearAllTooltips()">
+
+<div id="level-screen" class="container">
+    <h1>📖 Cümle & Kalıp Ustası</h1>
+    <p class="level-subtitle">Mushoku Tensei Vol. 14 Cümleleriyle Pratik Yap!<br><small>(Cümledeki kelimelere tıklayarak anlamlarını görebilirsin)</small></p>
+    <div class="level-grid" id="levels"></div>
+</div>
+
+<div id="game-screen" class="container hidden">
+    <button class="btn-close" onclick="endGame()">×</button>
+    
+    <div id="score-board" onclick="openInspectScreen()">
+        <div class="main-stats">Seviye: <span id="level-display">A1</span> | Skor: <span id="score">0</span></div>
+        <div class="sub-stats">
+            <span class="stat-correct">✔ Doğru: <span id="correct-count">0</span></span>
+            <span class="stat-divider">|</span>
+            <span class="stat-wrong">✖ Yanlış: <span id="wrong-count">0</span></span>
+        </div>
+        <div class="btn-inspect">
+            <span>🔍</span>
+            İncele
+        </div>
+    </div>
+
+    <div id="word-container">
+        <p class="hint-banner">💡 ANLAMINI GÖRMEK İSTEDİĞİN KELİMEYE TIKLA</p>
+        <div id="sentence-box" class="sentence-box"></div>
+        <button class="btn-speak-sentence" onclick="speakCurrentSentence(event)">🔊 Tüm Cümleyi Dinle</button>
+    </div>
+    
+    <div class="options" id="options-container">
+        <button id="opt0" class="btn-option" onclick="checkAnswer(0)"></button>
+        <button id="opt1" class="btn-option" onclick="checkAnswer(1)"></button>
+        <button id="opt2" class="btn-option" onclick="checkAnswer(2)"></button>
+    </div>
+    
+    <p id="message"></p>
+</div>
+
+<div id="inspect-screen" class="container hidden">
+    <button class="btn-close" onclick="closeInspectScreen()">×</button>
+    
+    <div id="score-board" style="padding-right: 15px; cursor: default;">
+        <div class="main-stats">Seviye: <span id="insp-level-title">A1</span> | Skor: <span id="insp-score">0</span></div>
+        <div class="sub-stats">
+            <span class="stat-correct">✔ Doğru: <span id="insp-correct">0</span></span>
+            <span class="stat-divider">|</span>
+            <span class="stat-wrong">✖ Yanlış: <span id="insp-wrong">0</span></span>
+        </div>
+    </div>
+
+    <h3 style="color: #2c3e50; margin: 5px 0;">Cümle Listesi Durumu</h3>
+    
+    <div id="table-list" class="table-list"></div>
+
+    <button class="btn-mistakes" onclick="startMistakeMode()">Sadece Yanlışlara Çalış</button>
+</div>
+
+<div id="custom-confirm-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3 style="color: #2c3e50; margin-top: 0;">Ana menüye dönmek istiyor musun?</h3>
+        <div class="modal-buttons">
+            <button class="btn-modal-end" onclick="confirmEndGame()">Evet, Çık</button>
+            <button class="btn-modal-continue" onclick="cancelEndGame()">Devam Et</button>
+        </div>
+    </div>
+</div>
+
+<div id="success-modal" class="modal-overlay hidden">
+    <div class="modal-box success-modal-box">
+        <h2 class="success-text">Tüm Yanlışlarını<br>Düzelttin!<br><br>TEBRİKLER 👍</h2>
+        <button class="btn-modal-continue" style="margin-top: 15px; width: 100%;" onclick="closeSuccessModal()">Devam Et</button>
+    </div>
+</div>
+
+<script>
+    // MUSHOKU TENSEI VOL. 14 CÜMLE VERİTABANI
+    const sentenceDatabase = {
+        "A1": [
+            { en: "Rudeus has a big family.", tr: "Rudeus'un büyük bir ailesi var." },
+            { en: "The castle is in the sky.", tr: "Kale gökyüzündedir." },
+            { en: "Roxy stays at home today.", tr: "Roxy bugün evde kalıyor." },
+            { en: "Perugius is a strong king.", tr: "Perugius güçlü bir kraldır." },
+            { en: "Nanahoshi drinks hot tea in bed.", tr: "Nanahoshi yatakta sıcak çay içer." },
+            { en: "The white room is very cold.", tr: "Beyaz oda çok soğuktur." },
+            { en: "Zanoba loves old dolls and statues.", tr: "Zanoba eski bebekleri ve heykelleri sever." },
+            { en: "Cliff and Elinalise walk together.", tr: "Cliff ve Elinalise birlikte yürür." },
+            { en: "Aisha is in the kitchen now.", tr: "Aisha şu an mutfaktadır." },
+            { en: "The old man has white hair.", tr: "Yaşlı adamın beyaz saçları var." }
+        ],
+        "A2": [
+            { en: "Our journey takes an hour on horseback.", tr: "Yolculuğumuz at sırtında bir saat sürer." },
+            { en: "Sylphie is afraid of high places.", tr: "Sylphie yüksek yerlerden korkar." },
+            { en: "We cannot allow demons inside the fortress.", tr: "İblislerin kaleye girmesine izin veremeyiz." },
+            { en: "Nanahoshi coughed and fell to the floor.", tr: "Nanahoshi öksürdü ve yere düştü." },
+            { en: "We need to find a cure for her illness.", tr: "Onun hastalığı için bir çare bulmamız gerekiyor." },
+            { en: "The guards wear black armor and helmets.", tr: "Muhafızlar siyah zırh ve miğfer giyer." },
+            { en: "Kishirika was very hungry and ate all the meat.", tr: "Kishirika çok açtı ve tüm eti yedi." },
+            { en: "I started writing a diary in my study.", tr: "Çalışma odamda bir günlük yazmaya başladım." },
+            { en: "Do not go down to the basement tonight.", tr: "Bu gece bodruma inme." },
+            { en: "You must send a letter to Eris.", tr: "Eris'e bir mektup göndermelisin." }
+        ],
+        "B1": [
+            { en: "Perugius used teleportation magic to bring us to his castle.", tr: "Perugius bizi kalesine getirmek için ışınlanma büyüsü kullandı." },
+            { en: "Elinalise lost all her memories two hundred years ago.", tr: "Elinalise iki yüz yıl önce tüm anılarını kaybetti." },
+            { en: "If you do not have mana, you cannot use magic.", tr: "Eğer manan yoksa büyü kullanamazsın." },
+            { en: "Cliff promised to help Nanahoshi return to her home.", tr: "Cliff, Nanahoshi'nin evine dönmesine yardım etmeye söz verdi." },
+            { en: "We used a hidden tunnel to escape from the city.", tr: "Şehirden kaçmak için gizli bir tünel kullandık." },
+            { en: "Zanoba held the demon king so that Cliff could run away.", tr: "Zanoba, Cliff kaçabilsin diye iblis kralı tuttu." },
+            { en: "Drinking this special grass tea will keep her alive.", tr: "Bu özel ot çayını içmek onu hayatta tutacak." },
+            { en: "I felt a strange presence behind the closed door.", tr: "Kapalı kapının arkasında tuhaf bir varlık hissettim." },
+            { en: "The old man claimed that he came from the future.", tr: "Yaşlı adam gelecekten geldiğini iddia etti." },
+            { en: "A sick rat in the basement will cause a terrible tragedy.", tr: "Bodrumdaki hasta bir fare korkunç bir trajediye sebep olacak." }
+        ],
+        "B2": [
+            { en: "Ariel wanted to gain Perugius's support to seize the throne.", tr: "Ariel tahtı ele geçirmek için Perugius'un desteğini kazanmak istedi." },
+            { en: "In Fiend Summoning, you cannot control a creature stronger than yourself.", tr: "Yaratık Çağırmada kendinizden daha güçlü bir yaratığı kontrol edemezsiniz." },
+            { en: "Dryne Syndrome occurs when foreign mana accumulates inside the body.", tr: "Dryne Sendromu, yabancı mana vücudun içinde biriktiğinde ortaya çıkar." },
+            { en: "Despite the danger, we decided to travel to the Demon Continent.", tr: "Tehlikeye rağmen İblis Kıtası'na seyahat etmeye karar verdik." },
+            { en: "Atofe severed her own arm without a moment of hesitation.", tr: "Atofe bir an bile tereddüt etmeden kendi kolunu kesti." },
+            { en: "Every spell I cast was immediately countered by the veteran knight.", tr: "Yaptığım her büyü kıdemli şövalye tarafından anında karşılandı." },
+            { en: "I unleashed an electric shock that paralyzed everyone on the wet ground.", tr: "Islak zemindeki herkesi felç eden bir elektrik şoku saldım." },
+            { en: "The Man God only pretends to help you to gain your trust.", tr: "İnsan Tanrı sadece güvenini kazanmak için sana yardım ediyormuş gibi yapar." },
+            { en: "Grief and despair drove my future self to seek vengeance.", tr: "Keder ve umutsuzluk gelecekteki halimi intikam aramaya itti." },
+            { en: "He handed me a worn diary containing all his past regrets.", tr: "Bana tüm geçmiş pişmanlıklarını içeren yıpranmış bir günlük uzattı." }
+        ],
+        "C1": [
+            { en: "The ancient fortress was little more than an echo of history.", tr: "Kadim kale, tarihin bir yankısından biraz daha fazlasıydı." },
+            { en: "Perugius exuded an intimidating aura that made my legs tremble.", tr: "Perugius bacaklarımı titreten korkutucu bir aura yayıyordu." },
+            { en: "For those in pain, nothing is more contemptible than empty reassurance.", tr: "Acı çekenler için hiçbir şey boş teselliden daha aşağılık değildir." },
+            { en: "Having the ability to do something does not mean one is obligated to do it.", tr: "Bir şeyi yapma yeteneğine sahip olmak, kişinin onu yapmak zorunda olduğu anlamına gelmez." },
+            { en: "She was forcibly conscripted into the demon king's personal guard.", tr: "İblis kralın kişisel muhafız birliğine zorla askere alındı." },
+            { en: "Atofe deflected the projectile with a subtle flick of her blade.", tr: "Atofe kılıcının ince bir hareketiyle mermiyi saptırdı." },
+            { en: "Perugius summoned two ornate gates to drain the surrounding mana.", tr: "Perugius çevredeki manayı çekmek için iki süslü kapı çağırdı." },
+            { en: "The pathogen takes refuge inside an unborn child and turns the mother to stone.", tr: "Patojen doğmamış bir çocuğun içine sığınır ve anneyi taşa çevirir." },
+            { en: "Do not antagonize the Man God, for he is an enemy beyond your reach.", tr: "İnsan Tanrı'yı karşınıza almayın, çünkü o ulaşamayacağınız bir düşmandır." },
+            { en: "His incomplete time travel magic left his body fatally mutilated.", tr: "Tamamlanmamış zaman yolculuğu büyüsü, vücudunu ölümcül şekilde parçalanmış bıraktı." }
+        ],
+        "C2": [
+            { en: "Debris was scattered across the ground, vestiges of some stone flooring.", tr: "Enkaz zemine saçılmıştı, taş döşemeden geriye kalan izlerdi." },
+            { en: "Ariel Anemoi Asura was a peerless beauty who oozed charisma.", tr: "Ariel Anemoi Asura, karizma saçan eşsiz bir güzellikti." },
+            { en: "He found the suffocating formality of the royal court utterly intolerable.", tr: "Kraliyet sarayının boğucu resmiyetini tamamen çekilmez buldu." },
+            { en: "What you are suggesting is tantamount to abandoning our friend to die.", tr: "Önerdiğin şey arkadaşımızı ölüme terk etmekle eşdeğerdir." },
+            { en: "Demon kings are notoriously flippant and lackadaisical regarding minor details.", tr: "İblis krallar küçük detaylar konusunda bilinen bir şekilde laubali ve umursamazdır." },
+            { en: "She severed her own limb with casual indifference, as if snipping a loose thread.", tr: "Kendi uzvunu, gevşek bir ipliği kesiyormuşçasına sıradan bir kayıtsızlıkla kopardı." },
+            { en: "A stifling aura of bloodlust wafted off the savage monarch.", tr: "Vahşi hükümdardan boğucu bir kan susuzluğu aurası yayılıyordu." },
+            { en: "Sylphie looked horribly emaciated after exhausting her stamina in the sickbay.", tr: "Sylphie revirde enerjisini tükettikten sonra korkunç derecede bir deri bir kemik görünüyordu." },
+            { en: "Asura's craftsmen merely create gaudy works to satisfy the vanity of the nobility.", tr: "Asura'nın zanaatkarları sadece soyluların kibrini tatmin etmek için şatafatlı eserler yaratır." },
+            { en: "I stood dumbstruck as the charred corpse of my future self turned to ash.", tr: "Gelecekteki halimin kömürleşmiş cesedi küle dönerken dilim tutulmuş halde durdum." }
+        ],
+        "Kalıplar": [
+            { en: "He appeared before us in the blink of an eye.", tr: "Göz açıp kapayıncaya kadar önümüzde belirdi." },
+            { en: "Even if you resist, you cannot defeat an immortal demon king.", tr: "Dirensen bile ölümsüz bir iblis kralı yenemezsin." },
+            { en: "She stared at me as if she had seen a ghost.", tr: "Bana sanki bir hayalet görmüş gibi baktı." },
+            { en: "In the meantime, I gathered everyone to explain the situation.", tr: "Bu esnada durumu açıklamak için herkesi topladım." },
+            { en: "To make matters worse, our only escape route was sealed off.", tr: "İşin kötüsü, tek kaçış rotamız kapatılmıştı." },
+            { en: "As long as you drink this tea daily, the mana will not build up.", tr: "Bu çayı her gün içtiğin sürece mana birikmeyecek." },
+            { en: "In the wake of the war, the king united the ravaged country.", tr: "Savaşın ardından kral harap olmuş ülkeyi birleştirdi." },
+            { en: "No matter how strong you become, you cannot protect everyone alone.", tr: "Ne kadar güçlü olursan ol, tek başına herkesi koruyamazsın." },
+            { en: "Out of nowhere, a man wearing a fox mask attacked me.", tr: "Hiç yoktan, tilki maskesi takan bir adam bana saldırdı." },
+            { en: "Rather than fighting her directly, we decided to retreat.", tr: "Onunla doğrudan savaşmaktansa geri çekilmeye karar verdik." }
+        ]
+    };
+
+    // KELİME SÖZLÜĞÜ (Cümlelerdeki herhangi bir kelimeye tıklandığında çıkacak anlamlar)
+    const wordDict = {
+        "rudeus": "Rudeus (Ana karakter)", "has": "Sahiptir / Var", "a": "Bir", "big": "Büyük", "family": "Aile",
+        "the": "Belirtme eki", "castle": "Kale / Şato", "is": "-dir / -dır", "in": "İçinde / -de", "sky": "Gökyüzü",
+        "roxy": "Roxy", "stays": "Kalır / Kalıyor", "at": "-de / -da", "home": "Ev", "today": "Bugün",
+        "perugius": "Perugius (Zırhlı Ejderha Kral)", "perugius's": "Perugius'un", "strong": "Güçlü", "king": "Kral",
+        "nanahoshi": "Nanahoshi", "drinks": "İçer / İçiyor", "hot": "Sıcak", "tea": "Çay", "bed": "Yatak",
+        "white": "Beyaz", "room": "Oda", "very": "Çok", "cold": "Soğuk",
+        "zanoba": "Zanoba", "loves": "Sever", "old": "Eski / Yaşlı", "dolls": "Bebekler", "and": "Ve", "statues": "Heykeller",
+        "cliff": "Cliff", "elinalise": "Elinalise", "walk": "Yürümek / Yürür", "together": "Birlikte",
+        "aisha": "Aisha", "kitchen": "Mutfak", "now": "Şimdi / Şu an", "man": "Adam", "hair": "Saç",
+        "our": "Bizim", "journey": "Yolculuk", "takes": "Alır / Sürer", "an": "Bir", "hour": "Saat", "on": "Üzerinde / -de", "horseback": "At sırtı",
+        "sylphie": "Sylphie", "afraid": "Korkmuş / Korkan", "of": "-ın / -in", "high": "Yüksek", "places": "Yerler",
+        "we": "Biz", "cannot": "Yapamayız / -emeyiz", "allow": "İzin vermek", "demons": "İblisler", "inside": "İçeride / İçine", "fortress": "Hisar / Kale",
+        "coughed": "Öksürdü", "fell": "Düştü", "to": "-e / -a / -mek için", "floor": "Zemin / Yer",
+        "need": "İhtiyaç duymak / Gerekmek", "find": "Bulmak", "cure": "Çare / Tedavi", "for": "İçin / Çünkü", "her": "Onun / Ona", "illness": "Hastalık",
+        "guards": "Muhafızlar", "wear": "Giymek / Takmak", "black": "Siyah", "armor": "Zırh", "helmets": "Miğferler",
+        "kishirika": "Kishirika (İblis İmparatoru)", "was": "İdi / Oldu", "hungry": "Aç", "ate": "Yedi", "all": "Tüm / Hepsi", "meat": "Et",
+        "i": "Ben", "started": "Başladım", "writing": "Yazmak / Yazmaya", "diary": "Günlük", "my": "Benim", "study": "Çalışma odası",
+        "do": "Yapmak (Yardımcı fiil)", "not": "Değil / Olumsuzluk eki", "go": "Gitmek", "down": "Aşağı", "basement": "Bodrum", "tonight": "Bu gece",
+        "you": "Sen / Siz", "must": "Zorunda olmak / -meli", "send": "Göndermek", "letter": "Mektup", "eris": "Eris",
+        "used": "Kullandı", "teleportation": "Işınlanma", "magic": "Büyü / Sihir", "bring": "Getirmek", "us": "Bizi / Bize", "his": "Onun",
+        "lost": "Kaybetti", "memories": "Anılar / Hafıza", "two": "İki", "hundred": "Yüz", "years": "Yıllar", "ago": "Önce",
+        "if": "Eğer / -se", "have": "Sahip olmak", "mana": "Mana (Büyü gücü)", "use": "Kullanmak",
+        "promised": "Söz verdi", "help": "Yardım etmek", "return": "Dönmek",
+        "hidden": "Gizli / Saklı", "tunnel": "Tünel", "escape": "Kaçmak", "from": "-den / -dan", "city": "Şehir",
+        "held": "Tuttu", "demon": "İblis", "so": "Böylece / Diye (so that)", "that": "Ki / O", "could": "Yapabilsin / -ebilirdi", "run": "Koşmak / Kaçmak (run away)", "away": "Uzağa",
+        "drinking": "İçmek", "this": "Bu", "special": "Özel", "grass": "Ot / Çimen", "will": "Gelecek zaman eki (-ecek)", "keep": "Tutmak / Korumak", "alive": "Hayatta / Canlı",
+        "felt": "Hissettim", "strange": "Tuhaf / Garip", "presence": "Varlık", "behind": "Arkasında", "closed": "Kapalı", "door": "Kapı",
+        "claimed": "İddia etti", "he": "O (Erkek)", "came": "Geldi", "future": "Gelecek",
+        "sick": "Hasta", "rat": "Fare / Sıçan", "cause": "Sebep olmak", "terrible": "Korkunç", "tragedy": "Trajedi / Felaket",
+        "ariel": "Prenses Ariel", "wanted": "İstedi", "gain": "Kazanmak / Elde etmek", "support": "Destek", "seize": "Ele geçirmek", "throne": "Taht",
+        "fiend": "Yaratık / Canavar", "summoning": "Çağırma", "control": "Kontrol etmek", "creature": "Yaratık", "stronger": "Daha güçlü", "than": "-den / -dan", "yourself": "Kendin",
+        "dryne": "Dryne (Hastalık adı)", "syndrome": "Sendrom", "occurs": "Meydana gelir / Oluşur", "when": "Zaman / -dığında", "foreign": "Yabancı", "accumulates": "Birikir", "body": "Vücut / Beden",
+        "despite": "Rağmen", "danger": "Tehlike", "decided": "Karar verdi", "travel": "Seyahat etmek", "continent": "Kıta",
+        "atofe": "Atofe (Ölümsüz İblis Kral)", "severed": "Kesti / Kopardı", "own": "Kendi", "arm": "Kol", "without": "Olmadan / -meksizin", "moment": "An", "hesitation": "Tereddüt",
+        "every": "Her", "spell": "Büyü", "cast": "Yaptığım / Attığım (büyü)", "immediately": "Anında / Hemen", "countered": "Karşılandı / Engellendi", "by": "Tarafından / İle", "veteran": "Kıdemli / Tecrübeli", "knight": "Şövalye",
+        "unleashed": "Saldım / Serbest bıraktım", "electric": "Elektrik", "shock": "Şok", "paralyzed": "Felç etti", "everyone": "Herkes", "wet": "Islak", "ground": "Zemin / Toprak",
+        "god": "Tanrı", "only": "Sadece / Yalnızca", "pretends": "-mış gibi yapar", "your": "Senin / Sizin", "trust": "Güven",
+        "grief": "Keder / Acı", "despair": "Umutsuzluk / Çaresizlik", "drove": "İtti / Sürükledi", "self": "Öz / Kendi hali", "seek": "Aramak", "vengeance": "İntikam",
+        "handed": "Uzattı / Verdi", "me": "Bana / Beni", "worn": "Yıpranmış / Eskimiş", "containing": "İçeren", "past": "Geçmiş", "regrets": "Pişmanlıklar",
+        "ancient": "Kadim / Çok eski", "little": "Biraz / Küçük", "more": "Daha fazla", "echo": "Yankı", "history": "Tarih",
+        "exuded": "Yaydı / Saçtı", "intimidating": "Korkutucu / Gözdağı veren", "aura": "Aura / Hava", "made": "Yaptı / Ettirdi", "legs": "Bacaklar", "tremble": "Titremek",
+        "those": "Onlar / Şunlar", "pain": "Acı / Istırap", "nothing": "Hiçbir şey", "contemptible": "Aşağılık / Küçümsenecek", "empty": "Boş", "reassurance": "Teselli / Güvence",
+        "having": "Sahip olmak", "ability": "Yetenek / Kabiliyet", "something": "Bir şey", "does": "Yapar (Yardımcı fiil)", "mean": "Anlamına gelmek", "one": "Kişi / Biri", "obligated": "Zorunlu / Mecbur", "it": "Onu / O",
+        "she": "O (Kadın)", "forcibly": "Zorla", "conscripted": "Askere alındı / Zorla dahil edildi", "into": "İçine", "king's": "Kralın", "personal": "Kişisel / Özel", "guard": "Muhafız birliği",
+        "deflected": "Saptırdı / Yönünü değiştirdi", "projectile": "Fırlatılan cisim / Mermi", "with": "İle", "subtle": "İnce / Belirsiz", "flick": "Hafif darbe / Fiske", "blade": "Kılıç / Bıçak",
+        "summoned": "Çağırdı", "ornate": "Süslü / Gösterişli", "gates": "Kapılar", "drain": "Çekmek / Boşaltmak", "surrounding": "Çevredeki",
+        "pathogen": "Patojen / Hastalık etkeni", "refuge": "Sığınak (take refuge: sığınmak)", "unborn": "Doğmamış", "child": "Çocuk", "turns": "Çevirir / Dönüştürür", "mother": "Anne", "stone": "Taş",
+        "antagonize": "Düşman edinmek / Karşısına almak", "enemy": "Düşman", "beyond": "Ötesinde", "reach": "Erişim / Ulaşım",
+        "incomplete": "Tamamlanmamış / Eksik", "time": "Zaman", "left": "Bıraktı", "fatally": "Ölümcül şekilde", "mutilated": "Parçalanmış / Sakatlanmış",
+        "debris": "Enkaz / Moloz", "scattered": "Saçılmış / Dağılmış", "across": "Boyunca / Üzerine", "vestiges": "İzler / Kalıntılar", "some": "Bazı / Bir miktar", "flooring": "Döşeme / Zemin",
+        "anemoi": "Anemoi", "asura": "Asura", "asura's": "Asura'nın", "peerless": "Eşsiz / Benzersiz", "beauty": "Güzellik", "who": "Ki o", "oozed": "Sızdırdı / Saçtı", "charisma": "Karizma",
+        "found": "Buldu", "suffocating": "Boğucu", "formality": "Resmiyet", "royal": "Kraliyet", "court": "Saray / Mahkeme", "utterly": "Tamamen / Bütünüyle", "intolerable": "Çekilmez / Tahammül edilemez",
+        "what": "Ne / Şey", "are": "Yardımcı fiil (-dir)", "suggesting": "Öneriyorsun", "tantamount": "Eşdeğer / Aynı kapıya çıkan", "abandoning": "Terk etmek", "friend": "Arkadaş", "die": "Ölmek",
+        "kings": "Krallar", "notoriously": "Adı çıkmış şekilde / Bilinen şekilde", "flippant": "Laubali / Ciddiyetsiz", "lackadaisical": "Uyuşuk / Umursamaz", "regarding": "Konusunda / İlişkin", "minor": "Küçük / Önemsiz", "details": "Detaylar",
+        "limb": "Uzuv (Kol/Bacak)", "casual": "Sıradan / Günlük", "indifference": "Kayıtsızlık / Umursamazlık", "as": "Gibi / Olarak (as if: sanki)", "snipping": "Makasla kesmek", "loose": "Gevşek / Sarkık", "thread": "İplik",
+        "stifling": "Boğucu / Bunaltıcı", "bloodlust": "Kan susuzluğu / Öldürme arzusu", "wafted": "Yayıldı / Esti", "off": "-den / Uzaklaşarak", "savage": "Vahşi / Acımasız", "monarch": "Hükümdar / Kral",
+        "looked": "Göründü / Baktı", "horribly": "Korkunç derecede", "emaciated": "Bir deri bir kemik kalmış", "after": "Sonra", "exhausting": "Tüketmek", "stamina": "Dayanıklılık / Enerji", "sickbay": "Revir / Hasta odası",
+        "craftsmen": "Zanaatkarlar", "merely": "Sadece / Yalnızca", "create": "Yaratmak / Üretmek", "gaudy": "Şatafatlı / Gösterişli", "works": "Eserler / İşler", "satisfy": "Tatmin etmek", "vanity": "Kibir / Gösteriş merakı", "nobility": "Soylular / Asilzadeler",
+        "stood": "Durdu", "dumbstruck": "Dili tutulmuş / Şaşkına dönmüş", "charred": "Kömürleşmiş / Yanmış", "corpse": "Ceset", "turned": "Döndü / Dönüştü", "ash": "Kül",
+        "appeared": "Belirdi / Göründü", "before": "Önünde / Önce", "blink": "Göz kırpma (blink of an eye: göz açıp kapayıncaya kadar)", "eye": "Göz",
+        "even": "Bile (even if: -se bile)", "resist": "Direnmek / Karşı koymak", "defeat": "Yenmek / Mağlup etmek", "immortal": "Ölümsüz",
+        "stared": "Dik dik baktı", "had": "Sahip oldu (Geçmiş zaman)", "seen": "Görmüş", "ghost": "Hayalet",
+        "meantime": "Bu esnada (in the meantime)", "gathered": "Topladı", "explain": "Açıklamak", "situation": "Durum",
+        "make": "Yapmak", "matters": "Konular / İşler (to make matters worse: işin kötüsü)", "worse": "Daha kötü", "escape": "Kaçış", "route": "Rota / Yol", "sealed": "Mühürlendi / Kapatıldı",
+        "long": "Uzun (as long as: -dığı sürece)", "drink": "İçmek", "daily": "Günlük / Her gün", "build": "Birikmek (build up)", "up": "Yukarı",
+        "wake": "Ardından (in the wake of)", "war": "Savaş", "united": "Birleştirdi", "ravaged": "Harap olmuş / Yıkılmış", "country": "Ülke",
+        "no": "Hayır / Hiç", "matter": "Önem (no matter how: ne kadar ... olursa olsun)", "how": "Nasıl / Ne kadar", "become": "Olmak / Haline gelmek", "protect": "Korumak", "alone": "Yalnız / Tek başına",
+        "out": "Dışarı", "nowhere": "Hiçbir yer (out of nowhere: hiç yoktan)", "wearing": "Giyen / Takan", "fox": "Tilki", "mask": "Maske", "attacked": "Saldırdı",
+        "rather": "Ziyade / Tercihen (rather than: -maktansa)", "fighting": "Savaşmak", "directly": "Doğrudan", "retreat": "Geri çekilmek"
+    };
+
+    let currentLevelKey = "A1";
+    let activeList = [];
+    let currentSentenceObj = {};
+    let currentSentenceIndex = 0;
+    let correctAnswerIndex = 0;
+    
+    let score = 0;
+    let correctCount = 0; 
+    let wrongCount = 0;   
+    let isClickable = true; 
+    let historyData = {}; 
+
+    let isMistakeMode = false;
+    let mistakeQueue = [];
+    let currentPool = []; 
+
+    function speakText(text, event) {
+        if (event) event.stopPropagation();
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";
+        utterance.rate = 0.95;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function speakCurrentSentence(event) {
+        if (currentSentenceObj && currentSentenceObj.en) {
+            speakText(currentSentenceObj.en, event);
+        }
+    }
+
+    function showScreen(screenId) {
+        document.getElementById('level-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('inspect-screen').classList.add('hidden');
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function generateLevelButtons() {
+        const levelsDiv = document.getElementById('levels');
+        levelsDiv.innerHTML = ""; 
+        const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+        
+        levels.forEach(lvl => {
+            let btn = document.createElement('button');
+            btn.innerText = `Seviye ${lvl} Cümleleri (${sentenceDatabase[lvl].length})`;
+            btn.className = "btn-level";
+            btn.onclick = () => startLevel(lvl);
+            levelsDiv.appendChild(btn);
+        });
+
+        let patternBtn = document.createElement('button');
+        patternBtn.innerText = `📖 Cümle İçinde Kalıplar & Bağlaçlar (${sentenceDatabase["Kalıplar"].length})`;
+        patternBtn.className = "btn-level btn-patterns";
+        patternBtn.onclick = () => startLevel("Kalıplar");
+        levelsDiv.appendChild(patternBtn);
+    }
+    window.onload = generateLevelButtons;
+
+    function startLevel(levelKey) {
+        currentLevelKey = levelKey;
+        activeList = sentenceDatabase[levelKey];
+        
+        document.getElementById('level-display').innerText = levelKey;
+
+        score = 0;
+        correctCount = 0; 
+        wrongCount = 0;   
+        historyData = {};
+        isMistakeMode = false;
+        mistakeQueue = [];
+        
+        refillPool(); 
+        updateScore();
+        showScreen('game-screen');
+        askQuestion();
+    }
+
+    function refillPool() {
+        currentPool = [];
+        for (let i = 0; i < activeList.length; i++) {
+            currentPool.push(i);
+        }
+        currentPool.sort(() => Math.random() - 0.5);
+    }
+
+    function clearAllTooltips() {
+        document.querySelectorAll('.word-tooltip').forEach(el => el.remove());
+        document.querySelectorAll('.word-token').forEach(el => el.classList.remove('active-word'));
+    }
+
+    function lookupWordMeaning(rawWord) {
+        let clean = rawWord.replace(/[.,?!;:"'()]/g, "").toLowerCase().trim();
+        if (wordDict[clean]) return { cleanWord: clean, meaning: wordDict[clean] };
+        
+        let noPossessive = clean.replace(/'s$/i, "");
+        if (wordDict[noPossessive]) return { cleanWord: noPossessive, meaning: wordDict[noPossessive] };
+
+        return { cleanWord: clean, meaning: "Anlam bulunamadı" };
+    }
+
+    function renderInteractiveSentence(sentenceText) {
+        const box = document.getElementById("sentence-box");
+        box.innerHTML = "";
+        
+        const words = sentenceText.split(" ");
+        words.forEach(wordStr => {
+            const span = document.createElement("span");
+            span.className = "word-token";
+            span.innerText = wordStr;
+            
+            span.onclick = function(event) {
+                event.stopPropagation();
+                const alreadyActive = span.classList.contains("active-word");
+                clearAllTooltips();
+                
+                if (!alreadyActive) {
+                    span.classList.add("active-word");
+                    const info = lookupWordMeaning(wordStr);
+                    
+                    const tooltip = document.createElement("div");
+                    tooltip.className = "word-tooltip";
+                    tooltip.innerText = info.meaning;
+                    span.appendChild(tooltip);
+                    
+                    speakText(info.cleanWord);
+                }
+            };
+            
+            box.appendChild(span);
+        });
+    }
+
+    function askQuestion() {
+        isClickable = true;
+        clearAllTooltips();
+        document.getElementById("message").innerText = "";
+        
+        for (let i = 0; i < 3; i++) {
+            document.getElementById(`opt${i}`).className = "btn-option";
+        }
+
+        if (isMistakeMode) {
+            const randomIndex = Math.floor(Math.random() * mistakeQueue.length);
+            currentSentenceIndex = mistakeQueue[randomIndex];
+        } else {
+            if (currentPool.length === 0) {
+                refillPool();
+            }
+            currentSentenceIndex = currentPool.pop();
+        }
+
+        currentSentenceObj = activeList[currentSentenceIndex];
+        renderInteractiveSentence(currentSentenceObj.en);
+
+        correctAnswerIndex = Math.floor(Math.random() * 3);
+        let wrongOptions = activeList.filter(item => item.tr !== currentSentenceObj.tr);
+        wrongOptions.sort(() => Math.random() - 0.5);
+
+        let optionsArr = [];
+        let wrongCounter = 0;
+
+        for (let i = 0; i < 3; i++) {
+            if (i === correctAnswerIndex) {
+                optionsArr.push(currentSentenceObj.tr);
+            } else {
+                optionsArr.push(wrongOptions[wrongCounter].tr);
+                wrongCounter++;
+            }
+        }
+
+        for (let i = 0; i < 3; i++) {
+            document.getElementById(`opt${i}`).innerText = optionsArr[i];
+        }
+    }
+
+    function checkAnswer(selectedIndex) {
+        if (!isClickable) return; 
+        isClickable = false;
+        clearAllTooltips();
+
+        const selectedBtn = document.getElementById(`opt${selectedIndex}`);
+        const correctBtn = document.getElementById(`opt${correctAnswerIndex}`);
+
+        if (selectedIndex === correctAnswerIndex) {
+            selectedBtn.classList.add("correct");
+            document.getElementById("message").innerText = "Harika! Doğru Çeviri 🎉";
+            document.getElementById("message").style.color = "#27ae60";
+            score += 10;
+            
+            if (isMistakeMode) {
+                historyData[currentSentenceIndex] = 'correct';
+                if (wrongCount > 0) wrongCount--;
+                correctCount++;
+                updateScore();
+
+                mistakeQueue = mistakeQueue.filter(m => m !== currentSentenceIndex);
+                
+                if (mistakeQueue.length === 0) {
+                    setTimeout(() => {
+                        isMistakeMode = false;
+                        document.getElementById('success-modal').classList.remove('hidden');
+                    }, 1000);
+                    return;
+                }
+            } else {
+                correctCount++; 
+                updateScore();
+                if (historyData[currentSentenceIndex] !== 'wrong') {
+                    historyData[currentSentenceIndex] = 'correct';
+                }
+            }
+
+            setTimeout(askQuestion, 1100); 
+        } else {
+            selectedBtn.classList.add("wrong");
+            correctBtn.classList.add("correct");
+            document.getElementById("message").innerText = "Maalesef yanlış!";
+            document.getElementById("message").style.color = "#c0392b";
+            
+            wrongCount++; 
+            updateScore();
+            historyData[currentSentenceIndex] = 'wrong';
+
+            if (!isMistakeMode && !currentPool.includes(currentSentenceIndex)) {
+                currentPool.push(currentSentenceIndex); 
+                currentPool.sort(() => Math.random() - 0.5); 
+            }
+
+            setTimeout(askQuestion, 1800); 
+        }
+    }
+
+    function closeSuccessModal() {
+        document.getElementById('success-modal').classList.add('hidden');
+        askQuestion();
+        openInspectScreen();
+    }
+
+    function updateScore() {
+        document.getElementById('score').innerText = score;
+        document.getElementById('correct-count').innerText = correctCount;
+        document.getElementById('wrong-count').innerText = wrongCount;
+    }
+
+    function endGame() {
+        if (isMistakeMode) {
+            isMistakeMode = false;
+            openInspectScreen(); 
+        } else {
+            document.getElementById('custom-confirm-modal').classList.remove('hidden');
+        }
+    }
+
+    function confirmEndGame() {
+        document.getElementById('custom-confirm-modal').classList.add('hidden');
+        showScreen('level-screen');
+    }
+
+    function cancelEndGame() {
+        document.getElementById('custom-confirm-modal').classList.add('hidden');
+    }
+
+    function openInspectScreen() {
+        showScreen('inspect-screen');
+        
+        document.getElementById('insp-score').innerText = score;
+        document.getElementById('insp-correct').innerText = correctCount;
+        document.getElementById('insp-wrong').innerText = wrongCount;
+        document.getElementById('insp-level-title').innerText = currentLevelKey;
+
+        const listDiv = document.getElementById('table-list');
+        listDiv.innerHTML = "";
+
+        activeList.forEach((item, i) => {
+            let row = document.createElement('div');
+            row.className = "table-row";
+            
+            let statusHTML = "-";
+            let rowClass = "row-unanswered";
+
+            if (historyData[i] === 'correct') {
+                statusHTML = "✔ Doğru";
+                rowClass = "row-correct";
+            } else if (historyData[i] === 'wrong') {
+                statusHTML = "✖ Yanlış";
+                rowClass = "row-wrong";
+            }
+
+            row.innerHTML = `<div><strong>${item.en}</strong><br><span style="color:#576574;">${item.tr}</span></div> <span class="${rowClass}">${statusHTML}</span>`;
+            listDiv.appendChild(row);
+        });
+    }
+
+    function closeInspectScreen() {
+        showScreen('game-screen');
+    }
+
+    function startMistakeMode() {
+        mistakeQueue = [];
+        activeList.forEach((item, i) => {
+            if (historyData[i] === 'wrong') {
+                mistakeQueue.push(i);
+            }
+        });
+
+        if (mistakeQueue.length === 0) {
+            alert("Harika! Bu grupta hiç yanlışınız yok.");
+            return;
+        }
+
+        isMistakeMode = true;
+        showScreen('game-screen');
+        askQuestion();
+    }
+</script>
+</body>
+</html>
